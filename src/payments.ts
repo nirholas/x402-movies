@@ -7,8 +7,8 @@
  * 1. No `X-PAYMENT` header  → 402 + `{ x402Version, accepts: [evmRail, solanaRail] }`.
  * 2. `X-PAYMENT` present    → decode the base64 payload, read its `network`,
  *                             pick the matching requirement, then verify+settle
- *                             through the x402 facilitator (it speaks both EVM
- *                             and SVM `exact`), and set `X-PAYMENT-RESPONSE`.
+ *                             through that rail's facilitator (x402.org for
+ *                             Base, PayAI for Solana), and set `X-PAYMENT-RESPONSE`.
  * 3. A rail whose config is missing is simply omitted from `accepts` (logged
  *    once at boot) rather than crashing the server.
  *
@@ -33,8 +33,15 @@ import { PaymentPayloadSchema, type PaymentPayload, type PaymentRequirements } f
 export const DEFAULT_EVM_PAY_TO = "0x40252CFDF8B20Ed757D61ff157719F33Ec332402";
 export const DEFAULT_SOLANA_PAY_TO = "WwwuGbqHrwF5RG89KhUbmRWEvjnRH9k5kVM5p7T3WwW";
 
-/** The x402.org facilitator's Solana fee-payer (sponsors the SOL network fee). */
-const DEFAULT_SOLANA_FEE_PAYER = "CKPKJWNdJEqa81x7CkZ14BVPiY6y16Sxs7owznqtWYp5";
+/**
+ * Solana fee-payer (sponsors the SOL network fee) advertised by the default
+ * Solana facilitator (PayAI), per network. x402 clients cannot build a Solana
+ * payment without it. `SOLANA_FEE_PAYER` overrides it for another facilitator.
+ */
+const DEFAULT_SOLANA_FEE_PAYER: Record<"solana" | "solana-devnet", string> = {
+  solana: "CjNFTjvBhbJJd2B5ePPMHRLx1ELZpa8dwQgGL727eKww",
+  "solana-devnet": "2wKupLR9q6wXYppw8Gr2NvWxKBUqm4PPJKkQfoxHDBg4",
+};
 
 export type EvmNetwork = "base" | "base-sepolia";
 export type SolanaNetwork = "solana" | "solana-devnet";
@@ -85,21 +92,30 @@ export type RoutePrices = Record<string, RouteSpec | string>;
 const EVM_NETWORK = (process.env.NETWORK ?? "base-sepolia") as EvmNetwork;
 const SOLANA_NETWORK: SolanaNetwork =
   (process.env.SOLANA_NETWORK ?? "mainnet-beta") === "devnet" ? "solana-devnet" : "solana";
+/** Verifies and settles the Base rail. x402.org only lists base-sepolia. */
 const FACILITATOR_URL = (process.env.FACILITATOR_URL ??
   "https://x402.org/facilitator") as `${string}://${string}`;
+/** Verifies and settles the Solana rail. x402.org does not list Solana mainnet. */
+const SOLANA_FACILITATOR_URL = (process.env.SOLANA_FACILITATOR_URL ??
+  "https://facilitator.payai.network") as `${string}://${string}`;
 export const SOLANA_RPC_URL =
   process.env.SOLANA_RPC_URL ?? "https://api.mainnet-beta.solana.com";
 
 const EVM_PAY_TO = process.env.PAY_TO_ADDRESS?.trim() || DEFAULT_EVM_PAY_TO;
 const SOLANA_PAY_TO = process.env.SOLANA_PAY_TO_ADDRESS?.trim() || DEFAULT_SOLANA_PAY_TO;
-const SOLANA_FEE_PAYER = process.env.SOLANA_FEE_PAYER?.trim() || DEFAULT_SOLANA_FEE_PAYER;
+const SOLANA_FEE_PAYER =
+  process.env.SOLANA_FEE_PAYER?.trim() || DEFAULT_SOLANA_FEE_PAYER[SOLANA_NETWORK];
 
 const evmEnabled = /^0x[0-9a-fA-F]{40}$/.test(EVM_PAY_TO);
 const solanaEnabled = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(SOLANA_PAY_TO) && !!SOLANA_FEE_PAYER;
 
-const { verify: facilitatorVerify, settle: facilitatorSettle } = useFacilitator({
-  url: FACILITATOR_URL,
-});
+const evmFacilitator = useFacilitator({ url: FACILITATOR_URL });
+const solanaFacilitator = useFacilitator({ url: SOLANA_FACILITATOR_URL });
+
+/** Each rail settles through its own facilitator. */
+function facilitatorFor(requirement: PaymentRequirements) {
+  return requirement.network.startsWith("solana") ? solanaFacilitator : evmFacilitator;
+}
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -203,8 +219,14 @@ export function rails(): RailInfo[] {
   return out;
 }
 
+/** Facilitator for the Base rail. */
 export function facilitatorUrl(): string {
   return FACILITATOR_URL;
+}
+
+/** Facilitator for the Solana rail. */
+export function solanaFacilitatorUrl(): string {
+  return SOLANA_FACILITATOR_URL;
 }
 
 /** True when the operator has not set their own receive addresses. */
@@ -279,15 +301,15 @@ export function paywall(routePrices: RoutePrices, cfg: PaywallConfig): RequestHa
       return;
     }
 
-    // ---- verify + settle (same facilitator handles EVM and Solana) ----
+    // ---- verify + settle (each rail has its own facilitator) ----
     try {
-      const verification = await facilitatorVerify(payload, requirement);
+      const verification = await facilitatorFor(requirement).verify(payload, requirement);
       if (!verification.isValid) {
         res.status(402).json(challenge(verification.invalidReason ?? "payment verification failed"));
         return;
       }
 
-      const settlement = await facilitatorSettle(payload, requirement);
+      const settlement = await facilitatorFor(requirement).settle(payload, requirement);
       if (!settlement.success) {
         res.status(402).json(challenge(settlement.errorReason ?? "settlement failed"));
         return;

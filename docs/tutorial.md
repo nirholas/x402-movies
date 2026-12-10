@@ -10,7 +10,7 @@ cd x402-movies
 npm install
 ```
 
-Node 18 or newer.
+Node `^22.20.0` or `>=24.5.0`.
 
 ## 2. Configure (optional)
 
@@ -55,7 +55,7 @@ x402-movies v0.1.0 listening on :4024
   payment rails:
     EVM     base-sepolia  USDC → 0x40252CFDF8B20Ed757D61ff157719F33Ec332402
     Solana  solana         USDC → WwwuGbqHrwF5RG89KhUbmRWEvjnRH9k5kVM5p7T3WwW
-  facilitator: https://x402.org/facilitator
+  facilitator: https://x402.org/facilitator (Base), https://facilitator.payai.network (Solana)
   paid routes:
     GET /search                  $0.001
     GET /movie/:id               $0.001
@@ -364,8 +364,10 @@ SOLANA_NETWORK=mainnet-beta
 SOLANA_PAY_TO_ADDRESS=YourRealSolanaAddress
 SOLANA_RPC_URL=https://your-dedicated-rpc.example.com
 
-# A facilitator that settles on the networks you accept
-FACILITATOR_URL=https://x402.org/facilitator
+# Base mainnet needs a facilitator that supports `base` (x402.org lists base-sepolia only)
+FACILITATOR_URL=https://facilitator.payai.network
+# Solana rail (the default is already PayAI, which supports solana mainnet)
+SOLANA_FACILITATOR_URL=https://facilitator.payai.network
 ```
 
 Then run `npm run build && npm start`. Nothing else changes: the same routes,

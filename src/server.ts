@@ -12,6 +12,7 @@ import { fileURLToPath } from "node:url";
 import express from "express";
 import {
   facilitatorUrl,
+  solanaFacilitatorUrl,
   paywall,
   rails,
   solanaCheckoutRouter,
@@ -88,6 +89,7 @@ app.get("/", (req, res) => {
       protocol: "x402",
       note: "Pay in USDC on Base or Solana — your client picks the rail.",
       facilitator: facilitatorUrl(),
+      solanaFacilitator: solanaFacilitatorUrl(),
       rails: rails(),
     },
     backend: hasTmdbCredentials()
@@ -228,7 +230,7 @@ app.listen(port, () => {
       `    ${rail.rail === "evm" ? "EVM   " : "Solana"}  ${rail.network.padEnd(14)} ${rail.asset} → ${rail.payTo}`,
     );
   }
-  console.log(`  facilitator: ${facilitatorUrl()}`);
+  console.log(`  facilitator: ${facilitatorUrl()} (Base), ${solanaFacilitatorUrl()} (Solana)`);
   if (usingSuiteDefaultPayTo()) {
     console.log(
       "  note:        using suite default payTo — set PAY_TO_ADDRESS/SOLANA_PAY_TO_ADDRESS to receive funds yourself",
