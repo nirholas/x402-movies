@@ -4,22 +4,32 @@ Operating notes for AI coding agents (Claude Code, Codex, Cursor, Copilot and ot
 
 ## What this repository is
 
-Movie catalog concierge over TMDB - search, details, and recommendations per query, paid in USDC on Base or Solana via x402
+x402-movies is a TypeScript Express service that sells movie search, detail bundles and ranked recommendations per call, paid in USDC on Solana or Base through x402. Without `TMDB_API_KEY` or `TMDB_ACCESS_TOKEN` it serves a deterministic fixture catalogue labelled `source: "fixture"`.
 
 - Homepage: https://nirholas.github.io/x402-movies/
 - Source: https://github.com/nirholas/x402-movies
-- Primary language: TypeScript
+- Primary language: TypeScript (ESM, strict)
 - License: Apache License 2.0 (see the LICENSE file)
 
 ## Repository layout
 
-- `docs/`
-- `examples/`
-- `public/`
-- `src/`
-- `README.md`
-- `LICENSE`
-- `package.json`
+- `src/server.ts`: Express app, routes, input validation, startup banner.
+- `src/payments.ts`: the dual-rail x402 paywall (one 402 offering Solana and Base), per-rail facilitators and the Solana fee payer. It verifies and settles before the handler runs.
+- `src/service.ts`: TMDB adapter, fixture catalogue, and the recommendation ranking.
+- `src/schemas.ts`: Bazaar `outputSchema` per route, generated from `openapi.json`. Keep it in step with the spec.
+- `public/`: served by the app (`index.html`, `openapi.json`, `.well-known/x402`, favicon, og image).
+- `docs/`: the GitHub Pages site (`index.html`, `sitemap.xml`, `llms.txt`, tutorial, API, agents). Pages is a legacy build from `main:/docs`, so a push deploys it.
+- `examples/`: `agent-client.ts` (Base rail, `npm run client`), `curl.md`, `mcp-tool.md`.
+- `plugins/` and `.claude-plugin/`: the Claude Code plugin.
+- `skill.md`, `openapi.json`, `llms.txt`, `llms-full.txt`: agent-facing contracts. `llms-full.txt` is the README up to `## Star History`.
+
+## Rules specific to this repo
+
+- Solana defaults to mainnet (`SOLANA_NETWORK=devnet` flips it), Base defaults to `base-sepolia`. Do not describe the defaults as "test networks".
+- Each rail settles through its own facilitator: `FACILITATOR_URL` (Base, default x402.org) and `SOLANA_FACILITATOR_URL` (Solana, default PayAI). The Solana accept must carry `extra.feePayer`, or clients cannot build the payment.
+- Settlement happens before the handler, so 400, 404 and 502 responses are charged. Keep that stated in the README when behaviour changes.
+- Never present fixture data as real. Every response keeps its `source` field.
+- No test suite exists. `npm run build` typechecks; run it after every change.
 
 ## Setup
 
@@ -36,7 +46,7 @@ npm install
 | build | `npm run build` |
 | typecheck | `npm run typecheck` |
 
-Run the test and lint commands above before you consider a change finished. If a command fails on code you did not touch, say so in your report instead of silently skipping it.
+Run the build command above (it typechecks) before you consider a change finished. If a command fails on code you did not touch, say so in your report instead of silently skipping it.
 
 ## Conventions
 

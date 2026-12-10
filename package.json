@@ -1,7 +1,7 @@
 {
   "name": "x402-movies",
   "version": "0.1.0",
-  "description": "Movie catalog concierge over TMDB — search, details, and recommendations per query",
+  "description": "Pay-per-call movie search, details and recommendations over x402, paid in USDC on Solana or Base (TypeScript Express, TMDB or fixtures)",
   "license": "Apache-2.0",
   "author": "nirholas <nichxbt@gmail.com>",
   "type": "module",
@@ -30,7 +30,12 @@
     "catalog",
     "recommendations",
     "streaming",
-    "watch-providers"
+    "watch-providers",
+    "typescript",
+    "express",
+    "nodejs",
+    "x402-protocol",
+    "agent-payments"
   ],
   "scripts": {
     "dev": "tsx src/server.ts",

@@ -1,20 +1,19 @@
 # x402-movies
 
-> Movie catalog concierge over TMDB: search, details, and recommendations per query, paid in USDC on Base or Solana via x402
-
-x402-movies is an open-source repository by nirholas, part of the three.ws ecosystem.
+> x402-movies is a TypeScript Express service that sells movie lookups (title search, a full detail bundle, and ranked recommendations) over HTTP at $0.001 to $0.002 per call, paid in USDC on Solana or Base through the x402 protocol, with no API key for the buyer.
 
 ## Docs
 
 - [README](https://github.com/nirholas/x402-movies/blob/HEAD/README.md): install, usage and reference
-- [Why x402 for this](https://github.com/nirholas/x402-movies/blob/HEAD/README.md#why-x402-for-this)
-- [Quickstart](https://github.com/nirholas/x402-movies/blob/HEAD/README.md#quickstart)
+- [Which network is live](https://github.com/nirholas/x402-movies/blob/HEAD/README.md#which-network-is-live)
 - [API](https://github.com/nirholas/x402-movies/blob/HEAD/README.md#api)
-- [How x402 works](https://github.com/nirholas/x402-movies/blob/HEAD/README.md#how-x402-works)
-- [Real backend / API keys](https://github.com/nirholas/x402-movies/blob/HEAD/README.md#real-backend-api-keys)
+- [How x402 works here](https://github.com/nirholas/x402-movies/blob/HEAD/README.md#how-x402-works-here)
+- [Real backend or fixtures](https://github.com/nirholas/x402-movies/blob/HEAD/README.md#real-backend-or-fixtures)
+- [FAQ](https://github.com/nirholas/x402-movies/blob/HEAD/README.md#faq)
 - [For AI agents](https://github.com/nirholas/x402-movies/blob/HEAD/README.md#for-ai-agents)
 - [Docs](https://github.com/nirholas/x402-movies/blob/HEAD/README.md#docs)
 - [Support](https://github.com/nirholas/x402-movies/blob/HEAD/README.md#support)
+- [License](https://github.com/nirholas/x402-movies/blob/HEAD/README.md#license)
 - [AGENTS.md](https://github.com/nirholas/x402-movies/blob/HEAD/AGENTS.md): guidance for coding agents
 - [Full text for LLMs](https://github.com/nirholas/x402-movies/blob/HEAD/llms-full.txt): the README inlined
 
