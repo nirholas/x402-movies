@@ -6,13 +6,13 @@
  * or on Solana; the 402 challenge advertises both rails and the client picks.
  */
 import "dotenv/config";
+import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import express from "express";
 import {
   facilitatorUrl,
-  solanaFacilitatorUrl,
   paywall,
   rails,
   solanaCheckoutRouter,
@@ -26,6 +26,7 @@ import {
   recommendations,
   searchMovies,
 } from "./service.js";
+import { liveManifest } from "./x402.js";
 
 const require = createRequire(import.meta.url);
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -57,16 +58,23 @@ const app = express();
 app.disable("x-powered-by");
 app.use(express.json());
 
-// Dual-rail x402 paywall: USDC on Base or Solana.
+// Dual-rail x402 v2 paywall: USDC on Base or Solana. Every paid route is a
+// read: the payment is verified first and settled only if the route answers
+// below 400, so a bad query, an unknown id or a TMDB outage costs nothing.
 app.use(paywall(ROUTES, { service: "x402-movies" }));
 
 // Optional: browser (Phantom) Solana checkout helper.
 const checkoutRouter = await solanaCheckoutRouter();
 if (checkoutRouter) app.use("/api/x402-checkout", checkoutRouter);
 
-// Discovery manifest — before express.static so it keeps an explicit JSON type.
-app.get("/.well-known/x402", (_req, res) => {
-  res.type("application/json").sendFile(join(publicDir, ".well-known", "x402"));
+// Discovery manifest with the live rails (networks, payTo, facilitator) —
+// before express.static so it keeps an explicit JSON type.
+const manifest = JSON.parse(readFileSync(join(publicDir, ".well-known", "x402"), "utf8")) as Record<
+  string,
+  unknown
+>;
+app.get("/.well-known/x402", async (_req, res) => {
+  res.type("application/json").send(JSON.stringify(await liveManifest(manifest), null, 2));
 });
 
 // `index: false` keeps `GET /` on the handler below, which serves the landing
@@ -87,9 +95,9 @@ app.get("/", (req, res) => {
     description: "Movie catalog concierge over TMDB — search, details, and recommendations per query",
     payment: {
       protocol: "x402",
+      x402Version: 2,
       note: "Pay in USDC on Base or Solana — your client picks the rail.",
       facilitator: facilitatorUrl(),
-      solanaFacilitator: solanaFacilitatorUrl(),
       rails: rails(),
     },
     backend: hasTmdbCredentials()
@@ -227,10 +235,10 @@ app.listen(port, () => {
   console.log("  payment rails:");
   for (const rail of rails()) {
     console.log(
-      `    ${rail.rail === "evm" ? "EVM   " : "Solana"}  ${rail.network.padEnd(14)} ${rail.asset} → ${rail.payTo}`,
+      `    ${rail.rail === "evm" ? "EVM   " : "Solana"}  ${rail.network.padEnd(40)} ${rail.asset} → ${rail.payTo}`,
     );
   }
-  console.log(`  facilitator: ${facilitatorUrl()} (Base), ${solanaFacilitatorUrl()} (Solana)`);
+  console.log(`  facilitator: ${facilitatorUrl()}`);
   if (usingSuiteDefaultPayTo()) {
     console.log(
       "  note:        using suite default payTo — set PAY_TO_ADDRESS/SOLANA_PAY_TO_ADDRESS to receive funds yourself",

@@ -14,9 +14,10 @@ x402-movies is a TypeScript Express service that sells movie search, detail bund
 ## Repository layout
 
 - `src/server.ts`: Express app, routes, input validation, startup banner.
-- `src/payments.ts`: the dual-rail x402 paywall (one 402 offering Solana and Base), per-rail facilitators and the Solana fee payer. It verifies and settles before the handler runs.
+- `src/payments.ts`: the dual-rail x402 v2 paywall (one 402 offering Solana and Base). It verifies before the handler runs and settles only if the handler answers below 400.
+- `src/x402.ts`: x402 v2 protocol layer on `@x402/core` (headers, CAIP-2 networks, facilitator, Solana fee payer, Bazaar extension, live manifest). Shared across the x402 Suite; do not edit it here.
 - `src/service.ts`: TMDB adapter, fixture catalogue, and the recommendation ranking.
-- `src/schemas.ts`: Bazaar `outputSchema` per route, generated from `openapi.json`. Keep it in step with the spec.
+- `src/schemas.ts`: per-route schemas sent as the x402 v2 Bazaar extension, generated from `openapi.json`. Keep it in step with the spec.
 - `public/`: served by the app (`index.html`, `openapi.json`, `.well-known/x402`, favicon, og image).
 - `docs/`: the GitHub Pages site (`index.html`, `sitemap.xml`, `llms.txt`, tutorial, API, agents). Pages is a legacy build from `main:/docs`, so a push deploys it.
 - `examples/`: `agent-client.ts` (Base rail, `npm run client`), `curl.md`, `mcp-tool.md`.
@@ -25,9 +26,9 @@ x402-movies is a TypeScript Express service that sells movie search, detail bund
 
 ## Rules specific to this repo
 
-- Solana defaults to mainnet (`SOLANA_NETWORK=devnet` flips it), Base defaults to `base-sepolia`. Do not describe the defaults as "test networks".
-- Each rail settles through its own facilitator: `FACILITATOR_URL` (Base, default x402.org) and `SOLANA_FACILITATOR_URL` (Solana, default PayAI). The Solana accept must carry `extra.feePayer`, or clients cannot build the payment.
-- Settlement happens before the handler, so 400, 404 and 502 responses are charged. Keep that stated in the README when behaviour changes.
+- Both rails default to test networks: Base Sepolia (`eip155:84532`) and Solana Devnet; the Solana rail follows `NETWORK` unless `SOLANA_NETWORK` is set, so `NETWORK=base` moves both to mainnet.
+- One facilitator settles both rails (`FACILITATOR_URL`; x402.org on testnets, PayAI on mainnet). The Solana accept's `extra.feePayer` comes from its `/supported` list.
+- The payment settles only after the handler answers below 400, so 400, 404 and 502 responses are not charged. Keep that stated in the README when behaviour changes.
 - Never present fixture data as real. Every response keeps its `source` field.
 - No test suite exists. `npm run build` typechecks; run it after every change.
 

@@ -7,17 +7,22 @@ All paid routes return the purchased artifact in the **200 response body**.
 
 ## Payment
 
-Every paid route answers an unpaid request with **402** and an `accepts` array
-holding both rails:
+This service speaks **x402 v2**. Every paid route answers an unpaid request with
+**402**: the `PaymentRequired` object in the `PAYMENT-REQUIRED` header (base64)
+and as the JSON body, with an `accepts` array holding both rails (CAIP-2
+networks) and the Bazaar discovery extension:
 
 | Rail | Network | Asset | payTo |
 |------|---------|-------|-------|
-| EVM | `base-sepolia` (`base` on mainnet) | USDC | `0x40252CFDF8B20Ed757D61ff157719F33Ec332402` |
-| Solana | `solana` (`solana-devnet` on devnet) | USDC | `WwwuGbqHrwF5RG89KhUbmRWEvjnRH9k5kVM5p7T3WwW` |
+| EVM | `eip155:84532` Base Sepolia (`eip155:8453` Base on mainnet) | USDC | `0x40252CFDF8B20Ed757D61ff157719F33Ec332402` |
+| Solana | `solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1` Devnet (`solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp` on mainnet) | USDC | `WwwuGbqHrwF5RG89KhUbmRWEvjnRH9k5kVM5p7T3WwW` |
 
-Prices are quoted in USDC base units (6 decimals) as `maxAmountRequired`.
-On success the response carries `X-PAYMENT-RESPONSE`: base64 JSON with
-`{ success, rail, network, transaction, payer, amount, asset }`.
+Prices are quoted in USDC atomic units (6 decimals) as `amount`. Pay by
+retrying with the base64 `PaymentPayload` in `PAYMENT-SIGNATURE` (a v1
+`PAYMENT-SIGNATURE` header gets a 402 asking for it). The payment is settled only if
+the route answers below 400, so an error is not charged. On success the
+response carries `PAYMENT-RESPONSE`: the facilitator's base64 JSON
+`{ success, transaction, network, payer }`.
 
 ---
 
@@ -36,7 +41,7 @@ On success the response carries `X-PAYMENT-RESPONSE`: base64 JSON with
 ### Example request
 
 ```bash
-curl -s "http://localhost:4024/search?q=blade%20runner" -H "X-PAYMENT: <base64 payload>"
+curl -s "http://localhost:4024/search?q=blade%20runner" -H "PAYMENT-SIGNATURE: <base64 payload>"
 ```
 
 ### Response `200 application/json`
@@ -275,7 +280,7 @@ curl -s "http://localhost:4024/search?q=blade%20runner" -H "X-PAYMENT: <base64 p
 | 400 | `invalid_query` | `q` missing, empty, or longer than 200 characters. |
 | 400 | `invalid_year` | `year` is not a four-digit year in 1870…2100. |
 | 400 | `invalid_page` | `page` outside 1…500. |
-| 402 | — | No or invalid `X-PAYMENT`. Body carries `accepts` with both rails. |
+| 402 | — | No or invalid `PAYMENT-SIGNATURE`, or the payment did not settle. `PAYMENT-REQUIRED` header and body carry `accepts` with both rails. |
 | 502 | `upstream_error` | The upstream data source failed or timed out. |
 
 ---
@@ -293,7 +298,7 @@ curl -s "http://localhost:4024/search?q=blade%20runner" -H "X-PAYMENT: <base64 p
 ### Example request
 
 ```bash
-curl -s "http://localhost:4024/movie/524916" -H "X-PAYMENT: <base64 payload>"
+curl -s "http://localhost:4024/movie/524916" -H "PAYMENT-SIGNATURE: <base64 payload>"
 ```
 
 ### Response `200 application/json`
@@ -417,7 +422,7 @@ One call, one bundle: TMDB's `credits`, `watch/providers` and `release_dates` ap
 |------|---------|------|
 | 400 | `invalid_id` | `id` is not a positive integer. |
 | 404 | `not_found` | No movie with that id. |
-| 402 | — | No or invalid `X-PAYMENT`. Body carries `accepts` with both rails. |
+| 402 | — | No or invalid `PAYMENT-SIGNATURE`, or the payment did not settle. `PAYMENT-REQUIRED` header and body carry `accepts` with both rails. |
 | 502 | `upstream_error` | The upstream data source failed or timed out. |
 
 ---
@@ -436,7 +441,7 @@ One call, one bundle: TMDB's `credits`, `watch/providers` and `release_dates` ap
 ### Example request
 
 ```bash
-curl -s "http://localhost:4024/recommendations/524916?limit=3" -H "X-PAYMENT: <base64 payload>"
+curl -s "http://localhost:4024/recommendations/524916?limit=3" -H "PAYMENT-SIGNATURE: <base64 payload>"
 ```
 
 ### Response `200 application/json`
@@ -792,7 +797,7 @@ The ranking is this service's own, applied on top of the upstream's related titl
 | 400 | `invalid_id` | `id` is not a positive integer. |
 | 400 | `invalid_limit` | `limit` outside 1…20. |
 | 404 | `not_found` | No movie with that id. |
-| 402 | — | No or invalid `X-PAYMENT`. Body carries `accepts` with both rails. |
+| 402 | — | No or invalid `PAYMENT-SIGNATURE`, or the payment did not settle. `PAYMENT-REQUIRED` header and body carry `accepts` with both rails. |
 | 502 | `upstream_error` | The upstream data source failed or timed out. |
 
 

@@ -1,5 +1,5 @@
 {
-  "x402Version": 1,
+  "x402Version": 2,
   "name": "x402-movies",
   "description": "Movie catalog concierge over TMDB — search, details, and recommendations per query",
   "homepage": "https://nirholas.github.io/x402-movies/",
@@ -10,18 +10,17 @@
   "payment": {
     "note": "Pay in USDC on Base or Solana — your client picks the rail.",
     "facilitator": "https://x402.org/facilitator",
-    "solanaFacilitator": "https://facilitator.payai.network",
     "rails": [
       {
         "rail": "evm",
-        "network": "base-sepolia",
+        "network": "eip155:84532",
         "asset": "USDC",
         "payTo": "0x40252CFDF8B20Ed757D61ff157719F33Ec332402",
         "decimals": 6
       },
       {
         "rail": "solana",
-        "network": "solana",
+        "network": "solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1",
         "asset": "USDC",
         "payTo": "WwwuGbqHrwF5RG89KhUbmRWEvjnRH9k5kVM5p7T3WwW",
         "decimals": 6
@@ -33,27 +32,27 @@
       "resource": "GET /search",
       "description": "Search the movie catalogue by title, optionally narrowed to a release year",
       "price": "$0.001",
-      "network": "base-sepolia",
+      "network": "eip155:84532",
       "networks": [
-        "base-sepolia",
-        "solana"
+        "eip155:84532",
+        "solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1"
       ],
       "asset": "USDC",
       "accepts": [
         {
           "scheme": "exact",
-          "network": "base-sepolia",
+          "network": "eip155:84532",
           "asset": "USDC",
           "payTo": "0x40252CFDF8B20Ed757D61ff157719F33Ec332402",
-          "maxAmountRequired": "1000",
+          "amount": "1000",
           "mimeType": "application/json"
         },
         {
           "scheme": "exact",
-          "network": "solana",
+          "network": "solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1",
           "asset": "USDC",
           "payTo": "WwwuGbqHrwF5RG89KhUbmRWEvjnRH9k5kVM5p7T3WwW",
-          "maxAmountRequired": "1000",
+          "amount": "1000",
           "mimeType": "application/json"
         }
       ],
@@ -201,27 +200,27 @@
       "resource": "GET /movie/:id",
       "description": "Full detail bundle for one movie",
       "price": "$0.001",
-      "network": "base-sepolia",
+      "network": "eip155:84532",
       "networks": [
-        "base-sepolia",
-        "solana"
+        "eip155:84532",
+        "solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1"
       ],
       "asset": "USDC",
       "accepts": [
         {
           "scheme": "exact",
-          "network": "base-sepolia",
+          "network": "eip155:84532",
           "asset": "USDC",
           "payTo": "0x40252CFDF8B20Ed757D61ff157719F33Ec332402",
-          "maxAmountRequired": "1000",
+          "amount": "1000",
           "mimeType": "application/json"
         },
         {
           "scheme": "exact",
-          "network": "solana",
+          "network": "solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1",
           "asset": "USDC",
           "payTo": "WwwuGbqHrwF5RG89KhUbmRWEvjnRH9k5kVM5p7T3WwW",
-          "maxAmountRequired": "1000",
+          "amount": "1000",
           "mimeType": "application/json"
         }
       ],
@@ -526,27 +525,27 @@
       "resource": "GET /recommendations/:id",
       "description": "Recommendations seeded by one movie, ranked with an explicit score and reasons",
       "price": "$0.002",
-      "network": "base-sepolia",
+      "network": "eip155:84532",
       "networks": [
-        "base-sepolia",
-        "solana"
+        "eip155:84532",
+        "solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1"
       ],
       "asset": "USDC",
       "accepts": [
         {
           "scheme": "exact",
-          "network": "base-sepolia",
+          "network": "eip155:84532",
           "asset": "USDC",
           "payTo": "0x40252CFDF8B20Ed757D61ff157719F33Ec332402",
-          "maxAmountRequired": "2000",
+          "amount": "2000",
           "mimeType": "application/json"
         },
         {
           "scheme": "exact",
-          "network": "solana",
+          "network": "solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1",
           "asset": "USDC",
           "payTo": "WwwuGbqHrwF5RG89KhUbmRWEvjnRH9k5kVM5p7T3WwW",
-          "maxAmountRequired": "2000",
+          "amount": "2000",
           "mimeType": "application/json"
         }
       ],

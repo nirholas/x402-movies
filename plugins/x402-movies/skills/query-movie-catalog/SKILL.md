@@ -19,7 +19,7 @@ cd x402-movies && npm install
 npm run dev        # tsx src/server.ts, listens on :4024 (PORT overrides)
 ```
 
-Environment (all optional, see `.env.example`): `TMDB_API_KEY` (v3 key) or `TMDB_ACCESS_TOKEN` (v4 token, takes precedence), `PAY_TO_ADDRESS` (Base receive address), `SOLANA_PAY_TO_ADDRESS`, `NETWORK` (`base-sepolia` default, or `base`), `SOLANA_NETWORK` (`mainnet-beta` default, or `devnet`), `FACILITATOR_URL`, `PUBLIC_BASE_URL`. Set your own pay-to addresses to be paid yourself. `npm run build` then `npm start` runs the compiled server.
+Environment (all optional, see `.env.example`): `TMDB_API_KEY` (v3 key) or `TMDB_ACCESS_TOKEN` (v4 token, takes precedence), `PAY_TO_ADDRESS` (Base receive address), `SOLANA_PAY_TO_ADDRESS`, `NETWORK` (`base-sepolia` default, or `base`), `SOLANA_NETWORK` (follows `NETWORK`: Devnet with Base Sepolia, mainnet with Base), `FACILITATOR_URL` (one facilitator for both rails; x402.org on testnets, PayAI on mainnet), `PUBLIC_BASE_URL`. Set your own pay-to addresses to be paid yourself. `npm run build` then `npm start` runs the compiled server.
 
 ## Routes
 
@@ -34,7 +34,7 @@ The repo also serves `skill.md` and `openapi.json` at its root.
 
 ## Paying
 
-An unpaid request to a paid route returns 402 with an `accepts` array listing both rails. Sign the entry your wallet supports and retry with the base64 `X-PAYMENT` header. The settlement receipt is in the `X-PAYMENT-RESPONSE` header. The reference client is `examples/agent-client.ts` (`npm run client`), which uses `x402-fetch` with `PRIVATE_KEY` for a Base Sepolia wallet and `BASE_URL` (default `http://localhost:4024`).
+An unpaid request to a paid route returns 402 (x402 v2) with the challenge in the base64 `PAYMENT-REQUIRED` header and the body; its `accepts` array lists both rails with CAIP-2 networks (`eip155:84532` Base Sepolia and `solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1` Solana Devnet by default). Sign the entry your wallet supports and retry with the base64 `PAYMENT-SIGNATURE` header. The payment is settled only if the route answers below 400, and the settlement result is in the `PAYMENT-RESPONSE` header. The reference client is `examples/agent-client.ts` (`npm run client`), which uses `@x402/fetch` with `PRIVATE_KEY` for a Base Sepolia wallet and `BASE_URL` (default `http://localhost:4024`).
 
 ## Example
 
